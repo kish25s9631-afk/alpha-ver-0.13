@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>보조 메모리얼</title>
+<style>
+ body { margin: 0; font-family: Arial; background: #e8ffe8; text-align: center; }
+ header { padding: 20px; font-size: 28px; font-weight: bold; }
+ .screen { display: none; }
+ .home-btn { position: absolute; top: 10px; right: 10px; padding: 6px 10px; background: #c8f7c5; border: 1px solid #9ad89a; border-radius: 10px; cursor: pointer; }
+ .menu-btn { display: block; margin: 20px auto; padding: 20px; width: 250px; font-size: 20px; background: #d9ffcf; border-radius: 15px; border: 1px solid #9fd89e; cursor: pointer; }
+ .circle-grid { display: grid; grid-template-columns: repeat(4, 80px); gap: 15px; justify-content: center; margin-top: 30px; }
+ .circle-cell { width: 80px; height: 80px; background: #ffffff; border-radius: 50%; border: 2px solid #99d699; display: flex; justify-content: center; align-items: center; font-size: 14px; cursor: pointer; }
+ .task-block { width: 70px; padding: 5px; height: 50px; background: #b0ffb0; border-radius: 10px; border: 1px solid #7acb7a; display: flex; justify-content: center; align-items: center; cursor: grab; position: absolute; }
+ #taskContainer { position: relative; height: 200px; }
+</style>
+</head>
+<body>
+<header id="title">보조 메모리얼</header>
+
+<div id="home" class="screen" style="display:block;">
+ <button class="menu-btn" onclick="openScreen('schedule')">🗓 스케줄표</button>
+ <button class="menu-btn">🧭 상황 대처</button>
+ <button class="menu-btn">🚨 긴급 상황</button>
+</div>
+
+<div id="schedule" class="screen">
+ <button class="home-btn" onclick="openScreen('home')">홈</button>
+ <h2>스케줄 생성</h2>
+ <div id="taskContainer"></div>
+ <button onclick="addTaskBlock()" style="margin-top:20px; padding:10px 15px;">블럭 추가</button>
+ <div class="circle-grid" id="circleGrid"></div>
+</div>
+
+<script>
+function openScreen(id) {
+ document.querySelectorAll('.screen').forEach(s => s.style.display = 'none');
+ document.getElementById(id).style.display = 'block';
+}
+
+let targetCells = [];
+function makeCircleGrid() {
+ const grid = document.getElementById('circleGrid');
+ for (let i = 0; i < 12; i++) {
+   const cell = document.createElement('div');
+   cell.className = 'circle-cell';
+   cell.dataset.index = i;
+   cell.innerText = (i+1) + '시';
+   grid.appendChild(cell);
+   targetCells.push(cell);
+ }
+}
+makeCircleGrid();
+
+let blockCount = 0;
+function addTaskBlock() {
+ const container = document.getElementById('taskContainer');
+ const block = document.createElement('div');
+ block.className = 'task-block';
+ block.contentEditable = true;
+ block.innerText = '새 일정';
+ block.style.top = '10px';
+ block.style.left = 10 + blockCount * 80 + 'px';
+ block.draggable = true;
+ block.dataset.alarm = '';
+ block.dataset.name = '새 일정';
+ container.appendChild(block);
+
+ block.addEventListener('input', () => {
+   block.dataset.name = block.innerText;
+ });
+
+ block.addEventListener('dblclick', () => {
+   const t = prompt('알림 시간을 입력하세요 (0~23시):');
+   if(t !== null && t !== '' && !isNaN(t)){
+     block.dataset.alarm = t;
+     scheduleAlarm(block, Number(t));
+   }
+ });
+
+ block.addEventListener('dragstart', e => dragged = block);
+ blockCount++;
+}
+
+let dragged = null;
+
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => {
+ const cell = e.target.closest('.circle-cell');
+ if (cell && dragged) {
+   const rect = cell.getBoundingClientRect();
+   dragged.style.left = rect.left + 10 + 'px';
+   dragged.style.top = rect.top + 10 + 'px';
+   dragged.dataset.slot = cell.dataset.index;
+ }
+ dragged = null;
+});
+
+function scheduleAlarm(block, hour) {
+ const now = new Date();
+ const target = new Date();
+ target.setHours(hour, 0, 0, 0);
+ let diff = target - now;
+ if (diff < 0) diff += 86400000;
+ setTimeout(() => alert('알림: ' + block.dataset.name), diff);
+}
+</script>
+</body>
+</html>
